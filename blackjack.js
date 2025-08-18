@@ -87,7 +87,7 @@ class Pushy extends Modifier {
 }
 
 export default class Blackjack {
-    constructor(chipTarget, valueTarget = 21) {
+    constructor(chipTarget = 300, valueTarget = 21, autoStart = true) {
         this.didLoseRound = false;
         this.handOver = false;
         this.roundOver = false;
@@ -101,8 +101,13 @@ export default class Blackjack {
         this.fccMod = new FiveCardCharlie(this);
         this.pushyMod = new Pushy(this);
 
-        console.clear();
-        this.nextHand();
+        this.deck = makeNewDeck();
+        this.shuffleDeck();
+
+        if (autoStart) {
+            console.clear();
+            this.nextHand();
+        }
     }
 
     shuffleDeck() {
@@ -130,26 +135,26 @@ export default class Blackjack {
         playInstructionsView(this);
     }
 
-    handValue() {
-        return this.hand.reduce((sum, card) => {
+    handTotal(cards) {
+        return cards.reduce((sum, card) => {
             if (card.name === 'ace' && sum > 10) return 1 + sum;
             return sum + card.value + card.bonus * card.mult;
         }, 0);
+    }
+
+    playerHandValue() {
+        return this.handTotal(this.hand);
     }
 
     dealerHandValue() {
-        return this.dealerHand.reduce((sum, card) => {
-            if (card.name === 'ace' && sum > 10) return 1 + sum;
-            return sum + card.value + card.bonus * card.mult;
-        }, 0);
-
+        return this.dealerHand(this.hand);
     }
 
     isBlackjack(cards) {
-        return cards.length === 2 && this.handValue.call({ hand: cards }) === 21;
+        return cards.length === 2 && this.handTotal(cards) === 21;
     }
 
-    checkNaturalBJ() {
+    isNaturalBJ() {
         const playerBJ = this.isBlackjack(this.hand);
         const dealerBJ = this.isBlackjack(this.dealerHand);
 
@@ -182,7 +187,9 @@ export default class Blackjack {
     endHand() {
         this.handOver = true;
 
-        let wins = 0, losses = 0, pushes = 0;
+        let wins = 0;
+        let losses = 0;
+        let pushes = 0;
         if (this.shouldLoad) {
             const saveData = loadSave();
             wins = saveData.wins;
@@ -253,13 +260,8 @@ export default class Blackjack {
         this.drawHand();
         this.dealerDrawHand();
 
-        // Toggle this line and drawHand/dealerDrawHand to force hands for debugging
-        // this.dealTestHands(['ace', 'king'], [9, 7]);
-
         tableView(this);
         playInstructionsView(this);
-
-        if (this.checkNaturalBJ()) return;
     }
 
     findCardInDeck(nameOrValue) {
