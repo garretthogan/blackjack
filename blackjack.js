@@ -103,16 +103,6 @@ export default class Blackjack {
 
         console.clear();
         this.nextHand();
-
-        if (this.handValue() === valueTarget) {
-            this.chips += 10;
-            this.endHand();
-        }
-
-        if (this.dealerHandValue() === valueTarget) {
-            this.chips = this.chips - 10;
-            this.endHand();
-        }
     }
 
     shuffleDeck() {
@@ -155,13 +145,44 @@ export default class Blackjack {
 
     }
 
-    endHand() {
-        console.clear();
-        this.handOver = true;
-        let wins = 0;
-        let losses = 0;
-        let pushes = 0;
+    isBlackjack(cards) {
+        return cards.length === 2 && this.handValue.call({ hand: cards }) === 21;
+    }
 
+    checkNaturalBJ() {
+        const playerBJ = this.isBlackjack(this.hand);
+        const dealerBJ = this.isBlackjack(this.dealerHand);
+
+        if (playerBJ && dealerBJ) {
+            this.naturalOutcome = 'push';
+            console.warn('push (both blackjack)');
+            this.endHand();
+            return true;
+        }
+
+        if (playerBJ) {
+            this.naturalOutcome = 'win';
+            console.log('blackjack! pays 150%!');
+            this.chips += 15;
+            this.endHand();
+            return true;
+        }
+
+        if (dealerBJ) {
+            this.naturalOutcome = 'lose';
+            console.error('dealer blackjack');
+            this.chips -= 10;
+            this.endHand();
+            return true;
+        }
+
+        return false;
+    }
+
+    endHand() {
+        this.handOver = true;
+
+        let wins = 0, losses = 0, pushes = 0;
         if (this.shouldLoad) {
             const saveData = loadSave();
             wins = saveData.wins;
@@ -169,63 +190,59 @@ export default class Blackjack {
             pushes = saveData.pushes;
         }
 
-        this.remainingHands = this.remainingHands - 1;
-        if (this.remainingHands === 0) {
-            this.roundOver = true;
-            if (this.chips < this.chipTarget) {
-                console.clear();
-                console.log('you lose on this round.');
-                return;
-            } else if (this.chips >= this.chipTarget) {
-                this.remainingHands = 6;
-                console.clear();
-                console.log('you win this round!!');
+        let resultMsg = '';
+
+        if (this.naturalOutcome) {
+            if (this.naturalOutcome === 'win') { wins++; }
+            else if (this.naturalOutcome === 'push') { pushes++; }
+            else if (this.naturalOutcome === 'lose') { losses++; }
+        } else {
+            if (this.handValue() > this.dealerHandValue() && this.handValue() <= this.valueTarget) {
+                resultMsg = 'you win!';
+                this.chips += 10;
+                wins++;
+            } else if (this.handValue() === this.valueTarget && this.handValue() !== this.dealerHandValue()) {
+                resultMsg = 'you win!';
+                this.chips += 10;
+                wins++;
+            } else if (this.handValue() === this.dealerHandValue()) {
+                resultMsg = 'push!';
+                pushes++;
+            } else if (this.dealerHandValue() > this.valueTarget) {
+                resultMsg = 'dealer busts!';
+                this.chips += 5;
+                wins++;
+            } else if (this.handValue() > this.valueTarget) {
+                resultMsg = 'you bust!';
+                this.chips -= 10;
+                losses++;
+            } else if (this.dealerHandValue() === this.valueTarget) {
+                resultMsg = 'you lose!';
+                this.chips -= 10;
+                losses++;
+            } else if (this.dealerHandValue() < this.valueTarget && this.handValue() < this.valueTarget) {
+                resultMsg = 'you lose!';
+                this.chips -= 10;
+                losses++;
             }
         }
 
-        if (this.handValue() > this.dealerHandValue() && this.handValue() <= this.valueTarget) {
-            console.log('you win!');
-            this.chips += 10;
-            wins++;
-        } else if (this.handValue() === this.valueTarget && this.handValue() !== this.dealerHandValue()) {
-            console.log('you win!!');
-            this.chips += 10;
-            wins++;
-        } else if (this.handValue() === this.dealerHandValue()) {
-            pushes++;
-            console.warn('push!')
-        } else if (this.dealerHandValue() > this.valueTarget) {
-            this.chips += 5;
-            wins++;
-            console.log('dealer busts!');
-        } else if (this.handValue() > this.valueTarget) {
-            this.chips -= 10;
-            console.error('you bust!');
-            losses++;
-        } else if (this.dealerHandValue() === this.valueTarget) {
-            this.chips -= 10;
-            console.error('you lose!');
-            losses++;
-        } else if (this.dealerHandValue() < this.valueTarget && this.handValue() < this.valueTarget) {
-            this.chips -= 10;
-            console.error('you lose!');
-            losses++;
+        // Only print results if this wasn't already a natural outcome
+        if (!this.naturalOutcome) {
+            if (resultMsg) console.log(resultMsg, '\n');
+            console.log("your hand: ", this.hand.map(c => c.friendlyName));
+            console.log("current hand value: ", this.handValue(), '\n');
+            console.log("dealer had: ", this.dealerHand.map(c => c.friendlyName));
+            console.log("dealer hand value: ", this.dealerHandValue());
         }
 
-        console.log('\n');
-        endHandView(this);
-
-        if (this.fccMod.applyMod()) {
-            this.chips *= this.mod.multiplier;
-            console.log('bonus hit!! ', this.chips);
-        }
-
-        if (this.pushyMod.applyMod()) {
-            this.chips += this.pushyMod.chips;
-            console.log('bonus chips for pushing!');
+        this.remainingHands -= 1;
+        if (this.remainingHands === 0) {
+            this.roundOver = true;
         }
 
         saveGame({ wins, losses, pushes });
+        this.naturalOutcome = null;
     }
 
     nextHand() {
@@ -235,8 +252,20 @@ export default class Blackjack {
         this.shuffleDeck();
         this.drawHand();
         this.dealerDrawHand();
+
+        // Toggle this line and drawHand/dealerDrawHand to force hands for debugging
+        // this.dealTestHands(['ace', 'king'], [9, 7]);
+
         tableView(this);
         playInstructionsView(this);
+
+        if (this.checkNaturalBJ()) return;
+    }
+
+    findCardInDeck(nameOrValue) {
+        return this.shuffledDeck.find(
+            c => c.name === nameOrValue || c.value === nameOrValue
+        );
     }
 
     restart() {
@@ -250,6 +279,17 @@ export default class Blackjack {
         this.dealerDrawHand();
         tableView(this);
         playInstructionsView(this);
+    }
+
+    // Takes 2 card arrays just for clarity
+    dealTestHands(playerValues, dealerValues) {
+        this.hand = playerValues.map(value => this.findCardInDeck(value));
+        this.dealerHand = dealerValues.map(value => this.findCardInDeck(value));
+
+        const usedCards = [...this.hand, ...this.dealerHand];
+        this.shuffledDeck = this.shuffledDeck.filter(card => {
+            return !usedCards.some(used => used.name === card.name && used.suit === card.suit);
+        });
     }
 }
 
