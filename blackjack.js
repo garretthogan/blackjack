@@ -130,8 +130,8 @@ export default class Blackjack {
         playInstructionsView(this);
     }
 
-    handTotal(cards) {
-        return cards.reduce((sum, card) => {
+    handTotal(hand) {
+        return hand.reduce((sum, card) => {
             if (card.name === 'ace' && sum > 10) return 1 + sum;
             return sum + card.value + card.bonus * card.mult;
         }, 0);
