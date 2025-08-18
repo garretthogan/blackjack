@@ -87,7 +87,7 @@ class Pushy extends Modifier {
 }
 
 export default class Blackjack {
-    constructor(chipTarget = 300, valueTarget = 21, autoStart = true) {
+    constructor(chipTarget = 300, valueTarget = 21, testingRun = false) {
         this.didLoseRound = false;
         this.handOver = false;
         this.roundOver = false;
@@ -104,7 +104,7 @@ export default class Blackjack {
         this.deck = makeNewDeck();
         this.shuffleDeck();
 
-        if (autoStart) {
+        if (!autoStart) {
             console.clear();
             this.nextHand();
         }

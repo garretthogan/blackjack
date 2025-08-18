@@ -6,7 +6,7 @@ function findCardInDeck(bj, nameOrValue) {
 }
 
 function dealTestHand(playerValues, dealerValues) {
-    const bj = new Blackjack(300, 21, false);
+    const bj = new Blackjack(300, 21, true);
 
     bj.hand = playerValues.map(v => findCardInDeck(bj, v));
     bj.dealerHand = dealerValues.map(v => findCardInDeck(bj, v));
