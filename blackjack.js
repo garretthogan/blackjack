@@ -101,13 +101,8 @@ export default class Blackjack {
         this.fccMod = new FiveCardCharlie(this);
         this.pushyMod = new Pushy(this);
 
-        this.deck = makeNewDeck();
-        this.shuffleDeck();
-
-        if (!isTestingRun) {
-            console.clear();
-            this.nextHand();
-        }
+        console.clear();
+        this.nextHand();
     }
 
     shuffleDeck() {
@@ -232,6 +227,19 @@ export default class Blackjack {
                 this.chips -= 10;
                 losses++;
             }
+
+            console.log('\n');
+            endHandView(this);
+
+            if (this.fccMod.applyMod()) {
+                this.chips *= this.mod.multiplier;
+                console.log('bonus hit!! ', this.chips);
+            }
+
+            if (this.pushyMod.applyMod()) {
+                this.chips += this.pushyMod.chips;
+                console.log('bonus chips for pushing!');
+            }
         }
 
         // Only print results if this wasn't already a natural outcome
@@ -246,6 +254,16 @@ export default class Blackjack {
         this.remainingHands -= 1;
         if (this.remainingHands === 0) {
             this.roundOver = true;
+
+            if (this.chips < this.chipTarget) {
+                console.clear();
+                console.log('you lose on this round.');
+                return;
+            } else if (this.chips >= this.chipTarget) {
+                this.remainingHands = 6;
+                console.clear();
+                console.log('you win this round!!');
+            }
         }
 
         saveGame({ wins, losses, pushes });
