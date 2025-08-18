@@ -71,7 +71,7 @@ class FiveCardCharlie extends Modifier {
     }
 
     applyMod() {
-        return this.game.hand.length === 5 && this.game.handValue <= this.game.valueTarget;
+        return this.game.hand.length === 5 && this.game.playerHandValue() <= this.game.valueTarget;
     }
 }
 
@@ -82,12 +82,12 @@ class Pushy extends Modifier {
     }
 
     applyMod() {
-        return this.game.handValue() <= this.game.valueTarget && this.game.handValue() === this.game.dealerHandValue();
+        return this.game.playerHandValue() <= this.game.valueTarget && this.game.playerHandValue() === this.game.dealerHandValue();
     }
 }
 
 export default class Blackjack {
-    constructor(chipTarget = 300, valueTarget = 21, testingRun = false) {
+    constructor(chipTarget = 300, valueTarget = 21, isTestingRun = false) {
         this.didLoseRound = false;
         this.handOver = false;
         this.roundOver = false;
@@ -104,7 +104,7 @@ export default class Blackjack {
         this.deck = makeNewDeck();
         this.shuffleDeck();
 
-        if (!autoStart) {
+        if (!isTestingRun) {
             console.clear();
             this.nextHand();
         }
@@ -147,7 +147,7 @@ export default class Blackjack {
     }
 
     dealerHandValue() {
-        return this.dealerHand(this.hand);
+        return this.handTotal(this.dealerHand);
     }
 
     isBlackjack(cards) {
@@ -167,7 +167,7 @@ export default class Blackjack {
 
         if (playerBJ) {
             this.naturalOutcome = 'win';
-            console.log('blackjack! pays 150%!');
+            console.log('natural blackjack pays 150%!');
             this.chips += 15;
             this.endHand();
             return true;
@@ -175,7 +175,7 @@ export default class Blackjack {
 
         if (dealerBJ) {
             this.naturalOutcome = 'lose';
-            console.error('dealer blackjack');
+            console.error('dealer natural blackjack');
             this.chips -= 10;
             this.endHand();
             return true;
@@ -204,22 +204,22 @@ export default class Blackjack {
             else if (this.naturalOutcome === 'push') { pushes++; }
             else if (this.naturalOutcome === 'lose') { losses++; }
         } else {
-            if (this.handValue() > this.dealerHandValue() && this.handValue() <= this.valueTarget) {
+            if (this.playerHandValue() > this.dealerHandValue() && this.playerHandValue() <= this.valueTarget) {
                 resultMsg = 'you win!';
                 this.chips += 10;
                 wins++;
-            } else if (this.handValue() === this.valueTarget && this.handValue() !== this.dealerHandValue()) {
+            } else if (this.playerHandValue() === this.valueTarget && this.playerHandValue() !== this.dealerHandValue()) {
                 resultMsg = 'you win!';
                 this.chips += 10;
                 wins++;
-            } else if (this.handValue() === this.dealerHandValue()) {
+            } else if (this.playerHandValue() === this.dealerHandValue()) {
                 resultMsg = 'push!';
                 pushes++;
             } else if (this.dealerHandValue() > this.valueTarget) {
                 resultMsg = 'dealer busts!';
                 this.chips += 5;
                 wins++;
-            } else if (this.handValue() > this.valueTarget) {
+            } else if (this.playerHandValue() > this.valueTarget) {
                 resultMsg = 'you bust!';
                 this.chips -= 10;
                 losses++;
@@ -227,7 +227,7 @@ export default class Blackjack {
                 resultMsg = 'you lose!';
                 this.chips -= 10;
                 losses++;
-            } else if (this.dealerHandValue() < this.valueTarget && this.handValue() < this.valueTarget) {
+            } else if (this.dealerHandValue() < this.valueTarget && this.playerHandValue() < this.valueTarget) {
                 resultMsg = 'you lose!';
                 this.chips -= 10;
                 losses++;
@@ -238,7 +238,7 @@ export default class Blackjack {
         if (!this.naturalOutcome) {
             if (resultMsg) console.log(resultMsg, '\n');
             console.log("your hand: ", this.hand.map(c => c.friendlyName));
-            console.log("current hand value: ", this.handValue(), '\n');
+            console.log("current hand value: ", this.playerHandValue(), '\n');
             console.log("dealer had: ", this.dealerHand.map(c => c.friendlyName));
             console.log("dealer hand value: ", this.dealerHandValue());
         }
@@ -252,15 +252,26 @@ export default class Blackjack {
         this.naturalOutcome = null;
     }
 
-    nextHand() {
+    nextHand(forcedHands = null) {
         this.roundOver = false;
         this.handOver = false;
         this.deck = makeNewDeck();
         this.shuffleDeck();
-        this.drawHand();
-        this.dealerDrawHand();
+
+        if (forcedHands) {
+            this.hand = forcedHands.player.map(v => this.findCardInDeck(v));
+            this.dealerHand = forcedHands.dealer.map(v => this.findCardInDeck(v));
+        } else {
+            this.drawHand();
+            this.dealerDrawHand();
+        }
 
         tableView(this);
+
+        if (this.isNaturalBJ()) {
+            return;
+        }
+
         playInstructionsView(this);
     }
 
@@ -281,17 +292,6 @@ export default class Blackjack {
         this.dealerDrawHand();
         tableView(this);
         playInstructionsView(this);
-    }
-
-    // Takes 2 card arrays just for clarity
-    dealTestHands(playerValues, dealerValues) {
-        this.hand = playerValues.map(value => this.findCardInDeck(value));
-        this.dealerHand = dealerValues.map(value => this.findCardInDeck(value));
-
-        const usedCards = [...this.hand, ...this.dealerHand];
-        this.shuffledDeck = this.shuffledDeck.filter(card => {
-            return !usedCards.some(used => used.name === card.name && used.suit === card.suit);
-        });
     }
 }
 
