@@ -110,7 +110,7 @@ export default class Blackjack {
     }
 
     drawHand() {
-        this.hand = this.shuffledDeck.splice(0, 2);
+        this.playerHand = this.shuffledDeck.splice(0, 2);
     }
 
     dealerDrawHand() {
@@ -119,7 +119,7 @@ export default class Blackjack {
 
     hit() {
         const nextCard = this.shuffledDeck.pop();
-        this.hand.push(nextCard);
+        this.playerHand.push(nextCard);
         drawCardView(nextCard, this);
         playInstructionsView(this);
     }
@@ -138,7 +138,7 @@ export default class Blackjack {
     }
 
     playerHandValue() {
-        return this.handTotal(this.hand);
+        return this.handTotal(this.playerHand);
     }
 
     dealerHandValue() {
@@ -150,7 +150,7 @@ export default class Blackjack {
     }
 
     isNaturalBJ() {
-        const playerBJ = this.isBlackjack(this.hand);
+        const playerBJ = this.isBlackjack(this.playerHand);
         const dealerBJ = this.isBlackjack(this.dealerHand);
 
         if (playerBJ && dealerBJ) {
@@ -245,7 +245,7 @@ export default class Blackjack {
         // Only print results if this wasn't already a natural outcome
         if (!this.naturalOutcome) {
             if (resultMsg) console.log(resultMsg, '\n');
-            console.log("your hand: ", this.hand.map(c => c.friendlyName));
+            console.log("your hand: ", this.playerHand.map(c => c.friendlyName));
             console.log("current hand value: ", this.playerHandValue(), '\n');
             console.log("dealer had: ", this.dealerHand.map(c => c.friendlyName));
             console.log("dealer hand value: ", this.dealerHandValue());
@@ -277,7 +277,7 @@ export default class Blackjack {
         this.shuffleDeck();
 
         if (forcedHands) {
-            this.hand = forcedHands.player.map(v => this.findCardInDeck(v));
+            this.playerHand = forcedHands.player.map(v => this.findCardInDeck(v));
             this.dealerHand = forcedHands.dealer.map(v => this.findCardInDeck(v));
         } else {
             this.drawHand();
