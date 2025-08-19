@@ -54,9 +54,9 @@ process.stdin.on("keypress", (str, key) => {
             break;
     }
 
-    if (blackjackGame.handValue() > blackjackGame.valueTarget) {
+    if (blackjackGame.playerHandValue() > blackjackGame.valueTarget) {
         blackjackGame.endHand();
-    } else if (blackjackGame.handValue() === blackjackGame.valueTarget) {
+    } else if (blackjackGame.playerHandValue() === blackjackGame.valueTarget) {
         blackjackGame.endHand();
     } else if (blackjackGame.dealerHandValue() === blackjackGame.valueTarget) {
         blackjackGame.endHand();
