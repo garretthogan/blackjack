@@ -71,7 +71,7 @@ class FiveCardCharlie extends Modifier {
     }
 
     applyMod() {
-        return this.game.hand.length === 5 && this.game.playerHandValue() <= this.game.valueTarget;
+        return this.game.playerHand.length === 5 && this.game.playerHandValue() <= this.game.valueTarget;
     }
 }
 
